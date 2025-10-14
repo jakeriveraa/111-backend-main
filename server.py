@@ -167,15 +167,20 @@ def create_expense():
     conn.close()
     return jsonify({"message": "expense added successfuly"}), 201
 
-# ---------| SESSION 3 |---------
+# ---------| SESSION 3 |---------   # edited in session 4
 @app.get("/api/expenses/<int:expense_id>")
 def get_expense(expense_id):
+    user_id = request.args.get("user_id")
+
     conn = sqlite3.connect(DB_NAME)
     conn.row_factory = sqlite3.Row
     cursor = conn.cursor()
-    
 
-    cursor.execute("SELECT * FROM expenses WHERE id=?", (expense_id,))
+    if user_id:
+        cursor.execute("SELECT * FROM expenses where user_id=?", (user_id))
+    else:
+        cursor.execute("SELECT * from expenses")
+        
     row = cursor.fetchone()
     conn.close()
 
@@ -275,6 +280,33 @@ def get_expenses():
         })
     
     return jsonify(result), 200
+
+
+
+# ---------| SESSION 4 |---------
+
+
+@app.post("/api/login")
+def login():
+    data = request.get_json()
+    username = data.get("username")
+    password = data.get("password")
+
+    conn = sqlite3.connect(DB_NAME)
+    conn.row_factory = sqlite3.Row
+    cursor = conn.cursor()
+
+    cursor.execute("SELECT * FROM users WHERE username=?", (username,))
+    user = cursor.fetchone()
+    conn.close()
+
+    if user and user["password"] == password:
+        return jsonify({"user_id": user["id"], "username": user["username"]})
+    else:
+        return jsonify({"error": "Invalid credentials"}), 401
+
+
+
 
 
 if __name__ == "__main__":
